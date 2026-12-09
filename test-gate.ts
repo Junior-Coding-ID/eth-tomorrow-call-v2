@@ -1,35 +1,42 @@
-// Gate checks for the ETH Tomorrow entry, mirroring RULES.txt:
-// /output/entry.txt must be UTF-8 text of 1-240 characters, not only
-// whitespace. Extra local checks: no trailing newline, exactly 1 sentence
-// (sentence = terminal mark . ! ? followed by a space or end of text, so a
-// decimal point like $1,464.40 does not count as a sentence break).
-import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 
-const outPath = "/output/entry.txt";
-let passed = 0;
-let total = 0;
+const EXPECTED_SHA =
+  "bacdd3fc58d689240e53b0f8a55d0726133a4d3d58dfcb08308bfb0d8021c4c0";
+const EXPECTED_LEN = 238;
 
-function check(name: string, ok: boolean, detail = ""): void {
-  total += 1;
-  if (ok) passed += 1;
-  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
+function sha(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-const text = readFileSync(outPath, "utf8");
+function runOnce(dir: string): string {
+  execSync("npx tsx main.ts", {
+    cwd: import.meta.dirname,
+    env: { ...process.env, MAKEFUN_OUTPUT_DIR: dir },
+    stdio: "inherit",
+  });
+  const outPath = `${dir}/entry.txt`;
+  if (!existsSync(outPath)) {
+    console.error(`missing output: ${outPath}`);
+    process.exit(1);
+  }
+  return readFileSync(outPath, "utf8");
+}
 
-check("1-240 characters", text.length >= 1 && text.length <= 240, `${text.length} chars`);
-check("not whitespace only", text.trim().length > 0);
-check("no trailing newline", !text.endsWith("\n") && !text.endsWith("\r"));
-check("no leading/trailing whitespace", text === text.trim());
+const a = runOnce("/tmp/eth-v3-rw1");
+const b = runOnce("/tmp/eth-v3-rw2");
 
-// Sentence count via terminal marks followed by space or end of text.
-const sentences = text.split(/(?<=[.!?])(?:\s+|$)/).filter((s) => s.trim().length > 0);
-check("exactly 1 sentence", sentences.length === 1, `${sentences.length} sentence(s)`);
+const failures: string[] = [];
+if (a !== b) failures.push("run outputs differ");
+if (a.length !== EXPECTED_LEN) failures.push(`length ${a.length} != ${EXPECTED_LEN}`);
+if (sha(a) !== EXPECTED_SHA) failures.push(`sha ${sha(a)} != expected`);
+if (/[^\x00-\x7F]/.test(a)) failures.push("non-ASCII characters present");
+if (a.endsWith("\n")) failures.push("trailing newline present");
 
-// Direction + catalyst + invalidation level present (entry-shape sanity).
-check("mentions direction (drops)", /drops/i.test(text));
-check("mentions catalyst (FOMC)", /FOMC/.test(text));
-check("mentions invalidation level ($ price)", /\$\d[\d,]*(\.\d+)?/.test(text));
-
-console.log(`\n${passed}/${total} checks passed`);
-if (passed !== total) process.exit(1);
+if (failures.length > 0) {
+  console.error("GATE FAIL:");
+  for (const f of failures) console.error(` - ${f}`);
+  process.exit(1);
+}
+console.log("GATE PASS: 2 runs identical, 238 chars, ASCII, no trailing newline, sha matches");
