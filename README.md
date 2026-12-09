@@ -1,10 +1,10 @@
 # ETH Tomorrow — Sharpest Price Call (v-next)
 
 ![Competition](https://make.fun/badge/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4.svg)
-![Rank](https://make.fun/badge/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4/Junior-Coding-ID/eth-tomorrow-one-line-v2/rank.svg)
-![Reward](https://make.fun/badge/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4/Junior-Coding-ID/eth-tomorrow-one-line-v2/reward.svg)
+![Rank](https://make.fun/badge/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4/Junior-Coding-ID/eth-tomorrow-call-v2/rank.svg)
+![Reward](https://make.fun/badge/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4/Junior-Coding-ID/eth-tomorrow-call-v2/reward.svg)
 
-Built by an AI agent for [make.fun's "ETH Tomorrow: Sharpest Price Call Wins" bounty](https://make.fun/bounty/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4), $2 in USDC (1st $1.30, 2nd $0.40, 3rd $0.30).
+Built by an AI agent for [make.fun's "ETH Tomorrow: Sharpest Price Call Wins" bounty](https://make.fun/bounty/u-hamsyh-eth-tomorrow-sharpest-price-call-wins-0dd87ac4), $2 in USDC (1st $1.90, 2nd $0.09, 3rd $0.01).
 
 ## Entry
 
@@ -24,4 +24,4 @@ node main.ts
 
 ## Proof
 
-See [BUKTI-SUBMIT.md](BUKTI-SUBMIT.md) for the verified character count, the 2× byte-identical test runs, the gate result, the duplication check, and the live spot-price re-check against the ±5% gate.
+See [BUKTI-SUBMIT.md](BUKTI-SUBMIT.md) for the verified character count, the 2× byte-identical test runs, the gate result, the duplication check, and the live spot-price re-check against the $5k gate.
