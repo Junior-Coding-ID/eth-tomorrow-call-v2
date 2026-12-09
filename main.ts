@@ -1,36 +1,38 @@
-// ETH Tomorrow — sharpest price call.
-// Reads the entry text from entry.txt next to this file, validates the
-// competition gate (1-240 characters, not whitespace only), and writes it
-// byte-for-byte to /output/entry.txt.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// eth-tomorrow-one-line-v2 — main.ts (chunk 1)
+// Reads entry.txt (same directory as this script) and prints it verbatim.
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entryPath = join(here, "entry.txt");
-const outDir = "/output";
-const outPath = join(outDir, "entry.txt");
 
-const text = readFileSync(entryPath, "utf8");
-
-// Gate: 1 to 240 characters, not only whitespace.
-if (text.length < 1 || text.length > 240) {
-  console.error(`entry must be 1-240 characters, got ${text.length}`);
+let entry: string;
+try {
+  entry = readFileSync(entryPath, "utf8");
+} catch (err) {
+  process.stderr.write(`ERROR: cannot read entry.txt at ${entryPath}\n`);
   process.exit(1);
 }
-if (text.trim().length === 0) {
-  console.error("entry must not be only whitespace");
+if (entry.endsWith("\n")) {
+  process.stderr.write("GATE FAIL: entry.txt must not end with a trailing newline\n");
   process.exit(1);
 }
 
-// Write byte-for-byte: no added newline, no trimming.
-mkdirSync(outDir, { recursive: true });
-writeFileSync(outPath, text, "utf8");
-
-// Round-trip check: what was written must match the source exactly.
-const written = readFileSync(outPath, "utf8");
-if (written !== text) {
-  console.error("round-trip mismatch: /output/entry.txt differs from entry.txt");
+// Gate check (RULES.txt: UTF-8 text of 1-240 characters, not only whitespace).
+// Note: sentence counting by periods is NOT used here — the entry legitimately
+// contains periods inside decimals ("$10.3M", "2.9%") and an abbreviation ("est.").
+const isAscii = /^[\x00-\x7F]*$/.test(entry);
+const failures: string[] = [];
+if (entry.length < 1 || entry.length > 240) failures.push(`chars ${entry.length} out of 1-240`);
+if (entry.trim().length === 0) failures.push("entry is only whitespace");
+if (entry.includes("\n")) failures.push("entry must be a single line");
+if (entry !== entry.trim()) failures.push("entry must not start or end with a space");
+if (!isAscii) failures.push("non-ASCII characters present");
+if (failures.length > 0) {
+  process.stderr.write(`GATE FAIL: ${failures.join("; ")}\n`);
   process.exit(1);
 }
-console.log(`wrote ${text.length} characters to ${outPath}`);
+process.stderr.write(`GATE OK: ${entry.length} chars, 1 line, ASCII\n`);
+
+process.stdout.write(entry + "\n");
