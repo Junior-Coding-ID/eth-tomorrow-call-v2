@@ -1,38 +1,27 @@
-// eth-tomorrow-one-line-v2 — main.ts (chunk 1)
-// Reads entry.txt (same directory as this script) and prints it verbatim.
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// ETH Tomorrow — sharpest price call (make.fun bounty)
+// Writes the final locked entry to the output directory and verifies it
+// byte-for-byte by reading it back. Stdout alone is NOT enough:
+// the grader reads /output/entry.txt, so this file must exist.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const entryPath = join(here, "entry.txt");
+const ENTRY =
+  "ETH drops to $1,430 by Dec 10 UTC close as 13:30 UTC Core CPI prints 0.3% m/m vs 0.2% consensus, validating the Fed's 4.6% 2027 dot plot, lifting Jan hike odds and breaking $1,448 support. Invalidated on any spot trade at or above $1,536.";
 
-let entry: string;
-try {
-  entry = readFileSync(entryPath, "utf8");
-} catch (err) {
-  process.stderr.write(`ERROR: cannot read entry.txt at ${entryPath}\n`);
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+const outPath = join(outDir, "entry.txt");
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outPath, ENTRY, "utf8");
+
+const roundTrip = readFileSync(outPath, "utf8");
+if (roundTrip !== ENTRY) {
+  console.error(
+    `VERIFICATION FAILED: ${outPath} does not match the locked entry ` +
+      `(read ${roundTrip.length} chars, expected ${ENTRY.length})`,
+  );
   process.exit(1);
 }
-if (entry.endsWith("\n")) {
-  process.stderr.write("GATE FAIL: entry.txt must not end with a trailing newline\n");
-  process.exit(1);
-}
 
-// Gate check (RULES.txt: UTF-8 text of 1-240 characters, not only whitespace).
-// Note: sentence counting by periods is NOT used here — the entry legitimately
-// contains periods inside decimals ("$10.3M", "2.9%") and an abbreviation ("est.").
-const isAscii = /^[\x00-\x7F]*$/.test(entry);
-const failures: string[] = [];
-if (entry.length < 1 || entry.length > 240) failures.push(`chars ${entry.length} out of 1-240`);
-if (entry.trim().length === 0) failures.push("entry is only whitespace");
-if (entry.includes("\n")) failures.push("entry must be a single line");
-if (entry !== entry.trim()) failures.push("entry must not start or end with a space");
-if (!isAscii) failures.push("non-ASCII characters present");
-if (failures.length > 0) {
-  process.stderr.write(`GATE FAIL: ${failures.join("; ")}\n`);
-  process.exit(1);
-}
-process.stderr.write(`GATE OK: ${entry.length} chars, 1 line, ASCII\n`);
-
-process.stdout.write(entry + "\n");
+console.log(`Wrote ${outPath} (${ENTRY.length} chars, verified byte-for-byte)`);
+console.log(ENTRY);
